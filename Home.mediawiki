@@ -1,4 +1,4 @@
 == Welcome to Terrarum Wiki portal! ==
 
-* [[Developer Portal|Developer Page]]
-* [[User Portal|User Page]]
+* [[Developer Portal|Developer's Den]]
+* [[Player Portal|Player Page]]
