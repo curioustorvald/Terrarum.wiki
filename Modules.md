@@ -23,11 +23,11 @@ The user config will have a key with `<module name>:` prepended: for example, if
 
 ## Making Modules
 * [[Before We Begin...|Modules:Setup]]
-* [[My Little Dagger|Modules:New Items]]
-* [[My Precious Block|Modules:New Blocks]]
-* [[Let It Snow|Modules:New Weather]]
-* [[Art Forgery|Modules:New Tapestries]]
-* [[Hottest Editor of '20: CRISPR|Modules:New Actors]]
+* [[My Little Dagger|Modules:Items]]
+* [[My Precious Block|Modules:Blocks]]
+* [[Let It Snow|Modules:Weather]]
+* [[Art Forgery|Modules:Tapestries]]
+* [[Let There Be Non-Stationary Thingies|Modules:Actors]]
 * [[Texture Packs|Modules:Retextures]]
 
 ## Dirty Deeds
