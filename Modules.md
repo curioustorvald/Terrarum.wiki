@@ -17,7 +17,7 @@ Modules' default config must be found under `<module root>/default.json`. Any co
 
 The user config will have a key with `<module name>:` prepended: for example, if the module `basegame` contains config key `gameplay_max_crafting`, the user-modified config will be named as `basegame:gameplay_max_crafting` on the `<appdata>/config.json`.
 
-## Loading Modules
+## Managing Modules
 * [[Module Organisation|Modules:Load Order]], aka Load Order
 * [[The Entry Point|Modules:How to Get Started]]
 
@@ -30,10 +30,10 @@ The user config will have a key with `<module name>:` prepended: for example, if
 * [[Hottest Editor of '20: CRISPR|Modules:New Actors]]
 * [[Texture Packs|Modules:Retextures]]
 
-## Dirty Jobs
+## Dirty Deeds
 * [[Items in-depth|Development:Items]]
 * [[Actors in-depth|Development:Actors|]]
 
-## Other Documentations
+## Recondite References
 * [[Creature RAW|Development:RAW]]
 * [[Faction|Development:Faction]]
