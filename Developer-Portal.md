@@ -14,6 +14,7 @@ This is a place for the developers, a hub for documentation and code conventions
 
 ## Internationalisation and Localisation
 * [[Languages]]
+* [[Keyboard Layout and IME]]
 
 ## Child Repositories
 * [Terrarum Sans Bitmap](https://github.com/minjaesong/Terrarum-sans-bitmap): The font used in this game
