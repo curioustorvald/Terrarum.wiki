@@ -1,21 +1,106 @@
-## Metadata
-Every module must be able to introduce themselves through the `metadata.properties` file.
+# Module Setup
 
-The metadata file is a standard-issue Java properties file with some required keys.
+**Audience:** Module developers creating new game content or total conversion mods.
 
-### metadata.properties
-A metadata must have the following keys:
+Modules (mods) extend Terrarum with new blocks, items, actors, and systems. This guide covers the complete module structure, loading process, and best practises for creating modules.
 
-- **propername** — the displayed name of the module
-- **description** — a short text describing the module
-- **author** — the author of the module
-- **package** — the root package of the module
-- **entrypoint** — the fully-qualified class name of the Entry Point (see Contents § Entry Point)
-- **version** — the version of the module. The version format must strictly follow the [Semver 2.0.0](https://semver.org/) scheme
-- **releasedate** — the release date of the module of the version. The date format must be `YYYY-MM-DD`
-- **jar** — the name of the Jar file the module's codes are contained. If there is none, leave it as a blank
-- **jarhash** — the Sha256sum of the Jar file. If there is no Jar file, leave it as a blank
-- **dependency** — list the other modules that this module requires
+## Overview
+
+Modules provide:
+- **Content registration** — Blocks, items, fluids, weather, crafting
+- **Code execution** — Custom actors, fixtures, game logic
+- **Asset bundling** — Textures, sounds, translations
+- **Dependency management** — Load order and version requirements
+- **Configuration** — User-customisable settings
+
+## Module Structure
+
+### Directory Layout
+
+```
+mods/
+└── mymod/
+    ├── metadata.properties       # Required: Module information
+    ├── default.json              # Optional: Default configuration
+    ├── mymod.jar                 # Optional: Compiled code
+    ├── icon.png                  # Optional: Icon for the module
+    ├── blocks/
+    │   └── blocks.csv           # Block definitions
+    ├── items/
+    │   ├── itemid.csv           # Item class registrations
+    │   └── items.tga            # Item spritesheet
+    ├── materials/
+    │   └── materials.csv        # Material properties
+    ├── fluids/
+    │   └── fluids.csv           # Fluid definitions
+    ├── ores/
+    │   └── ores.csv             # Ore generation params
+    ├── crafting/
+    │   ├── tools.json           # Crafting recipes for tools
+    │   └── smelting.json        # Smelting recipes
+    ├── weathers/
+    │   ├── clear_day.json       # Weather definitions
+    │   └── sky_clear_day.tga    # Weather assets
+    ├── locales/
+    │   ├── en/                  # English translations
+    │   └── koKR/                # Korean translations
+    ├── audio/
+    │   ├── music/               # Music tracks
+    │   └── sfx/                 # Sound effects
+    └── sprites/
+        ├── actors/              # Actor sprites
+        └── fixtures/            # Fixture sprites
+```
+
+### Required Files
+
+1. **`metadata.properties`** — Module metadata
+2. **At least one Codex file** — Content to load (blocks, items, etc.)
+
+## metadata.properties
+
+Defines module information and loading behaviour.
+
+### Format
+
+```properties
+# Module identity
+propername=My Awesome Mod
+author=YourName
+version=1.0.0
+description=A description of what this mod does
+description_ko=Non-latin character must be encoded with unicode literals like: \uACDF
+
+# Module loading
+order=10
+entrypoint=net.torvald.mymod.EntryPoint
+jar=mymod.jar
+jarhash=<sha256sum of mymod.jar>
+dependency=basegame
+
+# Release info
+releasedate=2025-01-15
+package=net.torvald.mymod
+```
+
+### Fields
+
+**Identity:**
+- `propername` — Human-readable module name (required)
+- `author` — Module author (required)
+- `version` — Semantic version string (required)
+- `description` — English description (required)
+- `description_<lang>` — Translated descriptions (optional)
+- `package` — Java package name (required if using code)
+
+**Loading:**
+- `entrypoint` — Fully-qualified class name of ModuleEntryPoint (required if using code)
+- `jar` — JAR filename containing code (required if using code)
+- `jarhash` — SHA256 hash of the JAR file
+- `dependency` — Comma-separated list of required modules
+
+**Release:**
+- `releasedate` — ISO date (YYYY-MM-DD)
 
 ### Dependency Format
 
@@ -38,133 +123,546 @@ For example, if your module requires `basegame` 0.3 or higher, the dependency st
     - The change on the major version number denotes incompatible API changes, and therefore you're expected to investigate the changes, test if your module still works, and then manually update your module to ensure the end user that your module is still operational with the new version of the dependency.
 
 ### icon.png
+
 A module can have an icon about themselves. The image must be sized 48x48 and in 32-bit colour PNG format.
 
-### Jar File
-A module may have one Jar file. Two or more Jars are not allowed: if your module requires external libraries, package them as a Fatjar.
+## default.json
 
-## Contents
-Except for the [[retextures|Modules:Retextures]], there are *technically* no strict directory structure required, certain ingame elements loaded by the engine expects certain paths.
+Provides default configuration values.
 
-A [sample project](https://github.com/curioustorvald/terrarum-sample-module-project) is available!
+### Format
 
-### Entry Point
-If your module has a Jar file, it must have a single class that extends `net.torvald.terrarum.ModuleEntryPoint`: such class is called an Entry Point. The Entry Point initialises and installs your module to the game. What the Entry Point does to load your module depends on you, but the engine provides the **Modmgr** for installing ingame elements to the game.
+```json
+{
+  "enableFeatureX": true,
+  "debugMode": false,
+  "difficultyScale": 1.0,
+  "customSettings": {
+    "spawnRate": 0.5,
+    "maxEnemies": 100
+  }
+}
+```
 
-### The Modmgr
+**Access in code:**
 
-The Modmgr provides the functions to load the following ingame elements:
-- ModMgr.**GameBlockLoader** — loads the blocks and wires
-- ModMgr.**GameItemLoader** — loads the items
-- ModMgr.**GameMaterialLoader** — loads the materials that come with the blocks and items
-- ModMgr.**GameLanguageLoader** — loads the text translations
-- ModMgr.**GameRetextureLoader** — loads the retextures
-- ModMgr.**GameCraftingRecipeLoader** — loads the crafting recipes
+```kotlin
+val enabled = App.getConfigBoolean("mymod.enableFeatureX")
+val difficulty = App.getConfigDouble("mymod.difficultyScale")
+```
 
-The Modmgr will load the blocks/items, assign them the Item IDs, and register them to their respective *Codex*.
+Configuration is automatically namespaced with module name.
 
-#### GameBlockLoader
+## Module Entry Point
 
-The GameBlockLoader looks for the `<module root>/blocks/blocks.csv` for the list of blocks and the `<module root>/wires/wires.csv` for the list of wires.
+The `ModuleEntryPoint` is invoked when the module loads.
 
-Every block within a module gets a unique number as an ID. A texture of the block must be named as the ID, with the extension of `.tga`.
+### Structure
 
-The Item ID for the blocks will be `<module name>:<id defined in the csv>` e.g. `basegame:32`
+```kotlin
+package net.torvald.mymod
 
-##### blocks.csv
+import net.torvald.terrarum.*
 
-Every block's property is defined on the csv file with following columns:
+class EntryPoint : ModuleEntryPoint() {
 
-- id: ID of this block
-- drop: Which item the DroppedItem actually adds to your inventory
-- spawn: Which item the DroppedItem should impersonate when spawned
-- name: String identifier of the block
-- shdr: Shade Red (light absorption). Valid range 0.0–1.0+
-- shdg: Shade Green (light absorption). Valid range 0.0–1.0+
-- shdb: Shade Blue (light absorption). Valid range 0.0–1.0+
-- shduv: Shade UV (light absorbtion). Valid range 0.0–1.0+
-- lumr: Luminosity Red (light intensity). Valid range 0.0–1.0+
-- lumg: Luminosity Green (light intensity). Valid range 0.0–1.0+
-- lumb: Luminosity Blue (light intensity). Valid range 0.0–1.0+
-- lumuv: Luminosity UV (light intensity). Valid range 0.0–1.0+
-- str: Strength of the block
-- dsty: Density of the block. Water have 1000 in the in-game scale
-- mate: Material of the block (defined in the MaterialCodex; see GameMaterialLoader)
-- solid: Whether the file has full collision (0/1)
-- plat: Whether the block should behave like a platform (0/1)
-- wall: Whether the block can be used as a wall (0/1)
-- grav: Whether the block should fall through the empty space. N/A to not make it fall; 0 to fall immediately (e.g. Sand), non-zero to indicate that number of floating blocks can be supported (e.g. Scaffolding)
-- dlfn: Dynamic Light Function. 0=Static. Please see <strong>notes</strong>
-- fv: Vertical friction when player slide on the cliff. 0 means not slide-able
-- fr: Horizontal friction. &lt;16:slippery; 16:regular; &gt;16:sticky
-- colour: [Fluids] Colour of the block in hexadecimal RGBA.
-- vscs: [Fluids] Viscocity of the block. 16 for water.
-- refl: [NOT Fluids] Reflectance of the block, used by the light calculation. Valid range 0.0–1.0
-- tags: Tags used by the crafting system and the game's internals
+    private val moduleName = "mymod"
 
-Notes on `dlfn`:
+    override fun getTitleScreen(batch: FlippingSpriteBatch): IngameInstance? {
+        // Return custom title screen (optional)
+        // Only the first module's title screen is used
+        return MyTitleScreen(batch)
+    }
 
-- dlfn stands for the Dynamic Luminosity Function.
-- 0—static; 1—torch flicker; 2—current global light (sun, star, moon); 3—daylight at noon; 4—slow breath; 5—pulsating
+    override fun invoke() {
+        // Called when module loads
+        // Register content here
+        loadContent()
+        registerActors()
+        setupCustomSystems()
+    }
 
-##### Block Texture Format
+    override fun dispose() {
+        // Called when game shuts down
+        // Clean up resources
+    }
 
-Block spritesheet must be one of following sizes (assuming global TILE_SIZE of 16): 16x16, 64x16, 128x16, 112x112, 224x224. Different sheet size denotes different format of the sheet.
+    private fun loadContent() {
+        // Load assets
+        CommonResourcePool.addToLoadingList("$moduleName.items") {
+            ItemSheet(ModMgr.getGdxFile(moduleName, "items/items.tga"))
+        }
+        CommonResourcePool.loadAll()
 
-- 16x16: Just a single tile. No autotiling will be performed, and the other tiles won't connect to it.
-- 64x16: A "wall sticker". Used by torches. Indices: free-floating, planted-on-left, planted-on-right, planted-on-bottom
-- 128x16: A "platforms". Used by platforms. Indices: middle, right-end, left-end, planted-on-left-middle, planted-on-left-end, planted-on-right-middle, planted-on-right-end, single-piece
-- 112x112: The full autotiling.
+        // Load Codices in dependency order
+        ModMgr.GameMaterialLoader.invoke(moduleName)
+        ModMgr.GameFluidLoader.invoke(moduleName)
+        ModMgr.GameItemLoader.invoke(moduleName)
+        ModMgr.GameBlockLoader.invoke(moduleName)
+        ModMgr.GameOreLoader.invoke(moduleName)
+        ModMgr.GameCraftingRecipeLoader.invoke(moduleName)
+        ModMgr.GameLanguageLoader.invoke(moduleName)
+        ModMgr.GameAudioLoader.invoke(moduleName)
+        ModMgr.GameWeatherLoader.invoke(moduleName)
+        ModMgr.GameCanistersLoader.invoke(moduleName)
+    }
+}
+```
 
-![(if this image does not load, please look at the ingame asset located on assets/mods/basegame/blocks/33.tga)](autotiling1.png)
+## Codex Loading
 
-- The "empty" tile at the (6,5) work as a "barcode" to assign properties. Each row on the square encodes a number in binary: pixel plotted = 1
-	- Topmost row: the connection type
-		- …0000—connect mutually (every tile tagged as 0 will connect to each other); …0001—connect to self
-	- Second row: the mask type
-		- …0010—use the autotiling (this row is reserved for future expansion; for now just mark it accordingly)
-- 224x224: Same as 112x112, but has seasonal variations. On render, colours from the current and the next seasons will be blended according to the ingame calendar time.
-	- Top left—summer; Top right—autumn; Bottom right—winter; Bottom left—spring
+Codices are loaded via `ModMgr.Game*Loader` objects.
 
-#### GameItemLoader
+### Loading Order
 
-The GameItemLoader looks for the `<module root>/items/itemid.csv` for the list of items.
+**Critical:** Load in dependency order!
 
-The Item ID for the items will be `item@<module name>:<id defined in the csv>` e.g. `item@basegame:1`
+```kotlin
+// GROUP 0: No dependencies
+ModMgr.GameMaterialLoader.invoke(moduleName)
+ModMgr.GameFluidLoader.invoke(moduleName)
 
-##### itemid.csv
+// GROUP 1: Depends on materials
+ModMgr.GameItemLoader.invoke(moduleName)
 
-Every item's id-classname pair is defined on the csv file with following columns:
+// GROUP 2: Depends on items and materials
+ModMgr.GameBlockLoader.invoke(moduleName)
+ModMgr.GameOreLoader.invoke(moduleName)
 
-- id: ID of this item
-- classname: the full classname of the item which extends `net.torvald.terrarum.gameitems.GameItem` 
+// GROUP 3: Depends on items and blocks
+ModMgr.GameCraftingRecipeLoader.invoke(moduleName)
+ModMgr.GameLanguageLoader.invoke(moduleName)
+ModMgr.GameAudioLoader.invoke(moduleName)
+ModMgr.GameWeatherLoader.invoke(moduleName)
+ModMgr.GameCanistersLoader.invoke(moduleName)
+```
 
-#### GameMaterialLoader
+### Loader Details
 
-The GameMaterialLoader looks for the `<module root>/materials/materials.csv` for the list of materials.
+Each loader expects specific files:
 
-TODO
+| Loader | File Path | Format |
+|--------|-----------|--------|
+| `GameMaterialLoader` | `materials/materials.csv` | CSV |
+| `GameFluidLoader` | `fluids/fluids.csv` | CSV |
+| `GameItemLoader` | `items/itemid.csv` | CSV |
+| `GameBlockLoader` | `blocks/blocks.csv` | CSV |
+| `GameOreLoader` | `ores/ores.csv` | CSV |
+| `GameCraftingRecipeLoader` | `crafting/*.json` | JSON |
+| `GameLanguageLoader` | `locales/*/*.txt` | Text |
+| `GameAudioLoader` | `audio/*` | Audio files |
+| `GameWeatherLoader` | `weathers/*.json` | JSON |
+| `GameCanistersLoader` | `canisters/canisters.csv` | CSV |
 
-#### GameLanguageLoader
+## Custom Code
 
-The GameMaterialLoader looks for the `<module root>/locales/` for the translations.
+Modules can include custom Kotlin/Java code.
 
-TODP
+### JAR Structure
 
-#### GameRetextureLoader
+```
+mymod.jar
+└── net/torvald/mymod/
+    ├── EntryPoint.class
+    ├── actors/
+    │   └── MyCustomActor.class
+    ├── items/
+    │   └── MyCustomItem.class
+    └── fixtures/
+        └── MyCustomFixture.class
+```
 
-The GameRetextureLoader looks for the `<module root>/retextures/` for the retextures.
+### Registering Custom Actors
 
-For the retexture file formats, please refer to the [[Modules:Retextures]].
+```kotlin
+class EntryPoint : ModuleEntryPoint() {
+    override fun invoke() {
+        // Register custom actor
+        ActorRegistry.register("mymod:custom_npc") {
+            MyCustomNPC()
+        }
+    }
+}
 
-#### GameCraftingRecipeLoader
+class MyCustomNPC : ActorWithBody(RenderOrder.MIDTOP, PhysProperties.HUMANOID_DEFAULT(), "mymod:custom_npc") {
+    init {
+        val sprite = ADProperties(ModMgr.getGdxFile("mymod", "sprites/custom_npc.properties"))
+        this.sprite = AssembledSpriteAnimation(sprite, this, false, false)
+    }
 
-The GameCraftingRecipeLoader looks for the `<module root>/crafting/*.json` for the crafting recipes.
+    override fun updateImpl(delta: Float) {
+        super.updateImpl(delta)
+        // Custom AI logic
+    }
+}
+```
 
-TODQ
+### Registering Custom Items
 
-### The Title Screen
+```kotlin
+class MyCustomSword(originalID: ItemID) : GameItem(originalID) {
+    override var baseMass = 1.5
 
-For your set of modules to be recognised as a fully-fledged game, the first module in the Load Order must have a Title Screen, which extends `net.torvald.terrarum.IngameInstance`. When a game is being loaded, the Title Screen will be presented first to the end users. Other than that, a title screen is simply a standard `com.badlogic.gdx.Screen`.
+    init {
+        itemImage = ItemCodex.getItemImage(this)
+        tags.add("WEAPON")
+        tags.add("LEGENDARY")
+        originalName = "mymod:legendary_sword"
+    }
 
-Only the first module will be inspected for loading the Title Screen; other instances of it on the subsequent modules, if any, will be ignored.
+    override fun effectWhileEquipped(actor: ActorWithBody, delta: Float) {
+        if (actor.actorValue.getAsBoolean("mymod:legendary_sword.strengthGiven") != true) {
+            // Give strength buff while equipped
+            actor.actorValue[AVKey.STRENGTHBUFF] += 50.0
+            // Only give the buff once
+            actor.actorValue["mymod:legendary_sword.strengthGiven"] = true
+        }
+    }
+    
+    override fun effectOnUnequip(actor: ActorWithBody) {
+        // Remove strength buff while unequipped
+        actor.actorValue[AVKey.STRENGTHBUFF] += 50.0
+        actor.actorValue.remove("mymod:legendary_sword.strengthGiven")
+    }
+}
+
+// Register in EntryPoint
+ItemCodex.itemCodex["mymod:legendary_sword"] = MyCustomSword()
+```
+
+## Asset Loading
+
+### Textures
+
+```kotlin
+// Load spritesheet
+CommonResourcePool.addToLoadingList("mymod.custom_tiles") {
+    TextureRegionPack(ModMgr.getGdxFile("mymod", "sprites/custom_tiles.tga"), 16, 16)
+}
+
+// Load single image
+val texture = ModMgr.getGdxFile("mymod", "sprites/logo.png")
+```
+
+### Audio
+
+```kotlin
+// Load music
+val music = MusicContainer("My Song", ModMgr.getFile("mymod", "audio/music/song.ogg"))
+
+// Load sound effect
+AudioCodex.addToLoadingList("mymod:explosion") {
+    SoundContainer(ModMgr.getGdxFile("mymod", "audio/sfx/explosion.ogg"))
+}
+```
+
+### Translations
+
+**File:** `locales/en/items.txt` (or other translation files)
+
+```
+ITEM_CUSTOM_SWORD=Legendary Sword
+ITEM_CUSTOM_SWORD_DESC=A blade of immense power.
+ACTOR_CUSTOM_NPC=Mysterious Stranger
+```
+
+**Usage:**
+
+```kotlin
+val name = Lang["ITEM_CUSTOM_SWORD"]
+val description = Lang["ITEM_CUSTOM_SWORD_DESC"]
+```
+
+## Module Dependencies
+
+Specify required modules in `metadata.properties`:
+
+```properties
+dependencies=basegame,anothermod
+```
+
+**Dependency resolution:**
+1. Load order file specifies which modules to load
+2. Dependencies are checked before loading
+3. Missing dependencies cause module to fail loading
+4. Circular dependencies are not allowed
+
+## Load Order File
+
+**File:** `<appdata>/load_order.csv`
+
+```csv
+# Module load order
+basegame
+mymod
+anothermod
+```
+
+**Rules:**
+- One module per line
+- Comments start with `#`
+- First module must provide title screen
+- Modules are loaded in order
+- Later modules override earlier content
+
+## Module Override
+
+Later modules can **override** content from earlier modules:
+
+```kotlin
+// In mymod's EntryPoint
+override fun invoke() {
+    // Load content normally
+    ModMgr.GameBlockLoader.invoke("mymod")
+
+    // Override basegame stone with custom properties
+    val customStone = BlockCodex["basegame:1"].copy()
+    customStone.strength = 200  // Make stone harder
+    BlockCodex.blockProps["basegame:1"] = customStone
+}
+```
+
+This allows:
+- **Texture packs** — Replace sprites
+- **Balance mods** — Tweak block/item properties
+- **Total conversions** — Replace all content
+
+## Configuration System
+
+### Defining Config
+
+**`metadata.properties`:**
+
+```properties
+configplan=enableNewFeature,spawnRateMultiplier,debugLogging
+```
+
+**`default.json`:**
+
+```json
+{
+  "enableNewFeature": true,
+  "spawnRateMultiplier": 1.0,
+  "debugLogging": false
+}
+```
+
+### Accessing Config
+
+```kotlin
+// In module code
+val enabled = App.getConfigBoolean("mymod.enableNewFeature")
+val multiplier = App.getConfigDouble("mymod.spawnRateMultiplier")
+
+if (App.getConfigBoolean("mymod.debugLogging")) {
+    println("Debug: Spawning actor at $x, $y")
+}
+```
+
+**Config is automatically namespaced** — `enableNewFeature` becomes `mymod.enableNewFeature`.
+
+## Debugging Modules
+
+### Development Build
+
+Enable development features in `config.jse`:
+
+```javascript
+config.enableScriptMods = true;
+config.developerMode = true;
+```
+
+### Logging
+
+```kotlin
+App.printdbg(this, "Module loaded successfully")
+App.printmsg(this, "Important message")
+
+if (App.IS_DEVELOPMENT_BUILD) {
+    println("[MyMod] Detailed debug info")
+}
+```
+
+### Error Handling
+
+```kotlin
+override fun invoke() {
+    try {
+        ModMgr.GameBlockLoader.invoke(moduleName)
+    }
+    catch (e: Exception) {
+        App.printmsg(this, "Failed to load blocks: ${e.message}")
+        e.printStackTrace()
+        ModMgr.logError(ModMgr.LoadErrorType.MY_FAULT, moduleName, e)
+    }
+}
+```
+
+## Module Distribution
+
+### Packaging
+
+1. **Compile code** → `mymod.jar`
+2. **Organise assets** → directory structure
+3. **Write `metadata.properties`**
+4. **Create `default.json`** (if using config)
+5. **Test with load order**
+6. **Archive** → `mymod.zip`
+
+### Distribution Formats
+
+- **Directory** — For development (`mods/mymod/`)
+- **ZIP archive** — For end users (extract to `mods/`)
+
+### Version Compatibility
+
+Use semantic versioning: `MAJOR.MINOR.PATCH`
+
+```properties
+version=1.2.3
+```
+
+- **MAJOR** — Breaking changes
+- **MINOR** — New features (backwards-compatible)
+- **PATCH** — Bug fixes
+
+## Example: Complete Module
+
+### metadata.properties
+
+```properties
+name=Better Tools
+author=Alice
+version=1.0.0
+description=Adds diamond tools to the game
+order=20
+entrypoint=net.alice.bettertools.EntryPoint
+jarfile=bettertools.jar
+dependencies=basegame
+releasedate=2025-01-15
+packagename=net.alice.bettertools
+```
+
+### EntryPoint.kt
+
+```kotlin
+package net.alice.bettertools
+
+import net.torvald.terrarum.*
+
+class EntryPoint : ModuleEntryPoint() {
+
+    private val moduleName = "bettertools"
+
+    override fun invoke() {
+        // Load assets
+        CommonResourcePool.addToLoadingList("$moduleName.items") {
+            ItemSheet(ModMgr.getGdxFile(moduleName, "items/items.tga"))
+        }
+        CommonResourcePool.loadAll()
+
+        // Load content
+        ModMgr.GameMaterialLoader.invoke(moduleName)
+        ModMgr.GameItemLoader.invoke(moduleName)
+        ModMgr.GameCraftingRecipeLoader.invoke(moduleName)
+        ModMgr.GameLanguageLoader.invoke(moduleName)
+
+        println("[BetterTools] Loaded successfully!")
+    }
+
+    override fun dispose() {
+        // Cleanup if needed
+    }
+}
+```
+
+### materials/materials.csv
+
+```csv
+idst;tens;impf;dsty;fmod;endurance;tcond;reach;rcs;sondrefl;comments
+DIAM;100;500;3500;0.2;0.95;2000;5;95;1.0;diamond - hardest material
+```
+
+### items/itemid.csv
+
+**Note:** Items are registered by fully-qualified class names.
+
+```csv
+id;classname;tags
+pickaxe_diamond;net.alice.bettertools.PickaxeDiamond;TOOL,PICK
+axe_diamond;net.alice.bettertools.AxeDiamond;TOOL,AXE
+```
+
+Each item needs a corresponding Kotlin class:
+
+```kotlin
+package net.alice.bettertools
+
+class PickaxeDiamond(originalID: ItemID) : GameItem(originalID) {
+    override var baseMass = 1.8
+    override var baseToolSize: Double? = 2.5
+    override val materialId = "DIAM"
+
+    init {
+        originalName = "ITEM_PICKAXE_DIAMOND"
+        tags.add("TOOL")
+        tags.add("PICK")
+    }
+}
+```
+
+### crafting/tools.json
+
+```json
+{
+  "item@bettertools:pickaxe_diamond": { /* diamond pick */
+    "workbench": "basiccrafting,metalworking",
+    "ingredients": [[1, 5, "item@bettertools:diamond_gem", 2, "item@basegame:18"]] /* 5 gems, 2 sticks */
+  },
+  "item@bettertools:axe_diamond": { /* diamond axe */
+    "workbench": "basiccrafting,metalworking",
+    "ingredients": [[1, 5, "item@bettertools:diamond_gem", 2, "item@basegame:18"]]
+  }
+}
+```
+
+### locales/en/items.txt
+
+```
+ITEM_PICKAXE_DIAMOND=Diamond Pickaxe
+ITEM_PICKAXE_DIAMOND_DESC=The ultimate mining tool.
+ITEM_AXE_DIAMOND=Diamond Axe
+ITEM_AXE_DIAMOND_DESC=Chops trees with ease.
+```
+
+## Best Practises
+
+1. **Use unique module names** — Avoid conflicts with other mods
+2. **Namespace all IDs** — `modulename:itemname`
+3. **Document your config** — Add comments to `default.json`
+4. **Test load order** — Test as first module, middle module, last module
+5. **Version your content** — Track compatibility
+6. **Provide translations** — At least English
+7. **Handle errors gracefully** — Log, don't crash
+8. **Clean up resources** — Implement `dispose()`
+9. **Follow conventions** — Match basegame patterns
+10. **Test with other mods** — Ensure compatibility
+
+## Common Pitfalls
+
+- **Wrong entry point class name** — Module won't load
+- **Missing JAR file** — Code not found
+- **Load order violations** — Dependencies loaded after dependents
+- **Hardcoded paths** — Use `ModMgr.getGdxFile()`
+- **Forgotten asset loading** — Textures not in CommonResourcePool
+- **ID conflicts** — Two modules use same IDs
+- **Circular dependencies** — A depends on B depends on A
+- **Not testing clean install** — Missing files in distribution
+
+## See Also
+
+- [[Modules:Codex Systems]] — Detailed Codex documentation
+- [[Blocks]] — Creating custom blocks
+- [[Items]] — Creating custom items
+- [[Actors]] — Creating custom actors
+- [[Fixtures]] — Creating custom fixtures

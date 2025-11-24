@@ -37,3 +37,4 @@ The user config will have a key with `<module name>:` prepended: for example, if
 ## Recondite References
 * [[Creature RAW|Development:RAW]]
 * [[Faction|Development:Faction]]
+* [[Codex System|Modules:Codex Systems]]
