@@ -18,6 +18,7 @@ This is a place for developers, a hub for documentation and code conventions for
 
 ### Rendering
 * [[Rendering Pipeline]] — Graphics system and tile rendering
+* [[Lighting Engine]] — Lighting and shading simulation
 * [[OpenGL Considerations]] — GL 3.2 requirements and shader syntax
 
 ### Physics
