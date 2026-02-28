@@ -38,6 +38,10 @@ This is a place for developers, a hub for documentation and code conventions for
 
 **Advanced technical documentation for engine developers:**
 
+### Build & Distribution
+* [[Building the App]] — Packaging for all platforms, custom JVM runtimes, and build scripts
+* [[Asset Archiving]] — TEVD archive format, build pipeline, and runtime loading
+
 ### Rendering & Graphics
 * [[Tile Atlas System]] — Six-season atlas generation, subtiling, and dynamic texture management
 * [[Autotiling In-Depth]] — Connection algorithms, lookup tables, and subtiling patterns
